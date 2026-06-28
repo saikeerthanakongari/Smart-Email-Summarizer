@@ -1,0 +1,9 @@
+# ── Web framework ──────────────────────────────────────────────────────────────
+flask==3.0.3
+flask-cors==4.0.1          # allow Chrome extension (cross-origin) requests
+
+# ── NLP / ML ───────────────────────────────────────────────────────────────────
+transformers==4.41.2        # HuggingFace Transformers (BART, DistilBART)
+torch==2.3.0                # PyTorch backend for transformer inference
+sentencepiece==0.2.0        # tokenizer dependency for BART models
+accelerate==0.30.1          # optional: speeds up model loading on GPU

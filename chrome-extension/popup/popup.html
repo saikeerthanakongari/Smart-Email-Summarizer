@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Email Summarizer</title>
+  <style>
+    /* ── Reset ──────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 420px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      background: #ffffff;
+      color: #111827;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      padding: 14px 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .header-logo {
+      width: 34px; height: 34px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .header-info h1 { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.2px; }
+    .header-info p  { font-size: 11px; color: rgba(255,255,255,0.72); margin-top: 1px; }
+
+    /* ── Body ───────────────────────────────────────────────────────────────── */
+    .body { padding: 14px 16px 10px; }
+
+    /* ── Source tabs (Paste / Page / Gmail) ─────────────────────────────────── */
+    .tabs {
+      display: flex;
+      background: #f3f4f6;
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 12px;
+      gap: 3px;
+    }
+    .tab {
+      flex: 1; padding: 6px 4px;
+      border: none; border-radius: 6px;
+      font-size: 12px; font-weight: 500; color: #6b7280;
+      background: transparent; cursor: pointer;
+      transition: all 0.15s; text-align: center;
+    }
+    .tab.active {
+      background: #fff;
+      color: #4f46e5;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.10);
+    }
+    .tab:hover:not(.active) { color: #374151; }
+
+    /* ── Text input ─────────────────────────────────────────────────────────── */
+    .input-label {
+      font-size: 11px; font-weight: 600;
+      color: #6b7280; letter-spacing: 0.5px;
+      text-transform: uppercase; margin-bottom: 5px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px; max-height: 200px;
+      padding: 9px 11px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 13px; line-height: 1.6;
+      font-family: inherit; color: #111827;
+      resize: vertical; transition: border-color 0.15s;
+      background: #fafafa;
+    }
+    textarea:focus { outline: none; border-color: #7c3aed; background: #fff; }
+    textarea::placeholder { color: #9ca3af; }
+
+    .input-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 5px;
+    }
+    .char-count  { font-size: 11px; color: #9ca3af; }
+    .clear-link  { font-size: 11px; color: #9ca3af; cursor: pointer; text-decoration: underline; }
+    .clear-link:hover { color: #6b7280; }
+
+    /* ── Style selector ─────────────────────────────────────────────────────── */
+    .section-label {
+      font-size: 11px; font-weight: 600;
+      color: #6b7280; letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin: 12px 0 6px;
+    }
+    .style-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 6px; margin-bottom: 13px;
+    }
+    .style-btn {
+      padding: 7px 4px;
+      border: 1.5px solid #e5e7eb; border-radius: 7px;
+      font-size: 11px; font-weight: 600; color: #6b7280;
+      background: #f9fafb; cursor: pointer; text-align: center;
+      transition: all 0.15s;
+    }
+    .style-btn .icon { display: block; font-size: 16px; margin-bottom: 2px; }
+    .style-btn .lbl  { display: block; }
+    .style-btn.active {
+      border-color: #7c3aed; background: #ede9fe; color: #5b21b6;
+    }
+    .style-btn:hover:not(.active) { border-color: #d1d5db; background: #f3f4f6; color: #374151; }
+
+    /* ── Summarize button ───────────────────────────────────────────────────── */
+    .btn-summarize {
+      width: 100%; padding: 10px;
+      background: #4f46e5; color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 700; letter-spacing: 0.1px;
+      cursor: pointer; transition: background 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .btn-summarize:hover:not(:disabled)  { background: #4338ca; }
+    .btn-summarize:active:not(:disabled) { transform: scale(0.98); }
+    .btn-summarize:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* ── Status message ─────────────────────────────────────────────────────── */
+    .status {
+      min-height: 18px; margin-top: 8px;
+      font-size: 12px; color: #6b7280; text-align: center;
+    }
+    .status.error   { color: #dc2626; }
+    .status.success { color: #16a34a; }
+
+    /* ── Result card ────────────────────────────────────────────────────────── */
+    .result-card {
+      margin-top: 13px;
+      border: 1.5px solid #ede9fe;
+      border-radius: 10px; overflow: hidden;
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .result-header {
+      background: #f5f3ff;
+      padding: 9px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #ede9fe;
+    }
+    .result-title {
+      font-size: 12px; font-weight: 700;
+      color: #5b21b6; display: flex; align-items: center; gap: 6px;
+    }
+    .result-badge {
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 99px;
+      background: #ddd6fe; color: #5b21b6;
+    }
+    .result-actions { display: flex; gap: 5px; }
+    .icon-btn {
+      padding: 4px 9px; font-size: 11px; font-weight: 500;
+      border: 1px solid #ddd6fe; border-radius: 5px;
+      background: #fff; color: #7c3aed; cursor: pointer;
+      transition: background 0.12s;
+    }
+    .icon-btn:hover { background: #ede9fe; }
+
+    .result-body { padding: 11px 13px; }
+
+    .summary-text {
+      font-size: 13.5px; line-height: 1.7; color: #1f2937;
+      white-space: pre-wrap; word-break: break-word;
+      max-height: 220px; overflow-y: auto;
+    }
+
+    /* ── Stats strip ────────────────────────────────────────────────────────── */
+    .stats-strip {
+      display: flex; gap: 0;
+      margin-top: 11px; padding-top: 10px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .stat {
+      flex: 1; text-align: center;
+      border-right: 1px solid #f0f0f0;
+    }
+    .stat:last-child { border-right: none; }
+    .stat-val { font-size: 17px; font-weight: 800; color: #4f46e5; }
+    .stat-lbl { font-size: 10px; color: #9ca3af; margin-top: 1px; }
+
+    /* ── Server status bar ──────────────────────────────────────────────────── */
+    .server-bar {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 16px;
+      border-top: 1px solid #f3f4f6;
+      font-size: 11px; color: #9ca3af;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #d1d5db; flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.online  { background: #22c55e; box-shadow: 0 0 5px #22c55e55; }
+    .status-dot.offline { background: #ef4444; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<div class="header">
+  <div class="header-logo">✉️</div>
+  <div class="header-info">
+    <h1>Smart Email Summarizer</h1>
+    <p>HuggingFace · DistilBART · Runs locally</p>
+  </div>
+</div>
+
+<!-- ── Main body ──────────────────────────────────────────────────────────── -->
+<div class="body">
+
+  <!-- Source tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="tab-paste"   onclick="switchTab('paste')"   role="tab">✏️ Paste text</button>
+    <button class="tab"        id="tab-page"    onclick="switchTab('page')"    role="tab">🌐 Extract page</button>
+    <button class="tab"        id="tab-gmail"   onclick="switchTab('gmail')"   role="tab">📧 Gmail</button>
+    <button class="tab"        id="tab-outlook" onclick="switchTab('outlook')" role="tab">💼 Outlook</button>
+  </div>
+
+  <!-- Text input -->
+  <div class="input-label">Email / Article Text</div>
+  <textarea
+    id="inputText"
+    placeholder="Paste your email or article here…"
+    aria-label="Email or article text to summarize"
+  ></textarea>
+  <div class="input-footer">
+    <span class="char-count" id="charCount">0 characters</span>
+    <span class="clear-link" onclick="clearAll()">Clear</span>
+  </div>
+
+  <!-- Style selector -->
+  <div class="section-label">Summary style</div>
+  <div class="style-grid">
+    <button class="style-btn active" data-style="brief"
+            onclick="setStyle(this)" title="2-3 sentence overview">
+      <span class="icon">📝</span>
+      <span class="lbl">Brief</span>
+    </button>
+    <button class="style-btn" data-style="bullets"
+            onclick="setStyle(this)" title="Key points as bullet list">
+      <span class="icon">📋</span>
+      <span class="lbl">Bullets</span>
+    </button>
+    <button class="style-btn" data-style="detailed"
+            onclick="setStyle(this)" title="Full comprehensive summary">
+      <span class="icon">📄</span>
+      <span class="lbl">Detailed</span>
+    </button>
+    <button class="style-btn" data-style="tldr"
+            onclick="setStyle(this)" title="One punchy sentence">
+      <span class="icon">⚡</span>
+      <span class="lbl">TL;DR</span>
+    </button>
+  </div>
+
+  <!-- Summarize button -->
+  <button class="btn-summarize" id="sumBtn" onclick="doSummarize()">
+    <span id="btnIcon">⚡</span>
+    <span id="btnText">Summarize</span>
+  </button>
+
+  <!-- Status message -->
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <!-- Result card (hidden until summary is ready) -->
+  <div class="result-card" id="resultCard" role="region" aria-label="Summary result">
+    <div class="result-header">
+      <div class="result-title">
+        ✅ Summary
+        <span class="result-badge" id="resultBadge">Brief</span>
+      </div>
+      <div class="result-actions">
+        <button class="icon-btn" onclick="copyResult()" title="Copy summary to clipboard">📋 Copy</button>
+        <button class="icon-btn" onclick="clearResult()" title="Close result">✕</button>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="summary-text" id="summaryText"></div>
+      <div class="stats-strip">
+        <div class="stat">
+          <div class="stat-val" id="statOrig">—</div>
+          <div class="stat-lbl">original words</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statSumm">—</div>
+          <div class="stat-lbl">summary words</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statRed">—</div>
+          <div class="stat-lbl">reduction</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statChunks">—</div>
+          <div class="stat-lbl">chunks</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<!-- ── Server status bar ──────────────────────────────────────────────────── -->
+<div class="server-bar">
+  <div class="status-dot" id="serverDot"></div>
+  <span id="serverMsg">Checking server…</span>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
